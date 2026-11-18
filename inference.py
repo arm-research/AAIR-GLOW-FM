@@ -5,6 +5,11 @@
 import argparse
 from pathlib import Path
 
+from utils.checkpoints import (
+    add_checkpoint_arguments,
+    resolve_checkpoint,
+    validate_checkpoint_arguments,
+)
 from utils.image_enhancement import (
     enhance,
     input_images,
@@ -18,13 +23,13 @@ from utils.image_enhancement import (
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkpoint", type=Path, required=True, help="Checkpoint file")
+    add_checkpoint_arguments(parser)
     parser.add_argument("--input", type=Path, required=True, help="Input image or directory")
     parser.add_argument("--output", type=Path, help="Optional prediction output directory")
     parser.add_argument("--device", choices=("cuda", "mps", "cpu"), default="cuda")
     parser.add_argument("--nfe", type=int, default=1, help="Number of function evaluations")
     parser.add_argument("--sigma", type=float, default=0.0, help="Latent input-noise standard deviation")
-    return parser.parse_args()
+    return validate_checkpoint_arguments(parser, parser.parse_args())
 
 
 def main() -> None:
@@ -36,7 +41,8 @@ def main() -> None:
 
     # The checkpoint contains both the architecture configuration and weights.
     device = resolve_device(args.device)
-    network, encoder = load_pipeline(args.checkpoint, device)
+    checkpoint = resolve_checkpoint(args)
+    network, encoder = load_pipeline(checkpoint, device)
 
     input_root = args.input if args.input.is_dir() else args.input.parent
     inputs = input_images(args.input, exclude=args.output)

@@ -11,6 +11,11 @@ from pathlib import Path
 import pyiqa
 import torch
 
+from utils.checkpoints import (
+    add_checkpoint_arguments,
+    resolve_checkpoint,
+    validate_checkpoint_arguments,
+)
 from utils.image_enhancement import (
     enhance,
     index_images,
@@ -24,7 +29,7 @@ from utils.image_enhancement import (
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkpoint", type=Path, required=True, help="Checkpoint file")
+    add_checkpoint_arguments(parser)
     parser.add_argument("--input", type=Path, required=True, help="Low-light image or directory")
     parser.add_argument("--gt", type=Path, help="Paired ground-truth image or directory")
     parser.add_argument(
@@ -40,7 +45,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--device", choices=("cuda", "mps", "cpu"), default="cuda")
     parser.add_argument("--nfe", type=int, default=1, help="Number of function evaluations")
     parser.add_argument("--sigma", type=float, default=0.0, help="Latent input-noise standard deviation")
-    return parser.parse_args()
+    return validate_checkpoint_arguments(parser, parser.parse_args())
 
 
 def main() -> None:
@@ -84,7 +89,8 @@ def main() -> None:
                 f"missing GT={missing_gt[:5]}, extra GT={extra_gt[:5]}"
             )
 
-    network, encoder = load_pipeline(args.checkpoint, device)
+    checkpoint = resolve_checkpoint(args)
+    network, encoder = load_pipeline(checkpoint, device)
     sums = {name: 0.0 for name in metric_names}
     counts = {name: 0 for name in metric_names}
     rows: list[dict] = []
@@ -147,7 +153,7 @@ def main() -> None:
         name for name, metric in metrics.items() if getattr(metric, "lower_better", False)
     )
     summary = {
-        "checkpoint": str(args.checkpoint),
+        "checkpoint": str(checkpoint),
         "input": str(args.input),
         "gt": str(args.gt) if args.gt is not None else None,
         "output": str(args.output) if args.output is not None else None,
