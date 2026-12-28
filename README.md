@@ -14,6 +14,7 @@
 <p align="center">
   <a href="https://arxiv.org/abs/2610.31222v1">📄 Paper</a> ·
   <a href="https://arm-research.github.io/AAIR-GLOW-FM/">🌐 Project Page</a> ·
+  <a href="#4-run-inference">Checkpoints</a> ·
   <a href="#citation">📚 Citation</a>
 </p>
 
@@ -114,18 +115,66 @@ machine.
 
 ### 4. Run Inference
 
-Enhance one image or every supported image in a directory:
+Download one pretrained LSD-DLL checkpoint from [GitHub Releases](https://github.com/arm-research/AAIR-GLOW-FM/releases/tag/v1.0.0).
+These files support inference and evaluation. They omit the training state
+needed to resume training. The TAESD3 encoder downloads separately on first use.
+
+| Model | Checkpoint | Size |
+| --- | --- | ---: |
+| GLOW-FM-S | [glow_fm_dll_s.ckpt](https://github.com/arm-research/AAIR-GLOW-FM/releases/download/v1.0.0/glow_fm_dll_s.ckpt) | 25.3 MiB |
+| GLOW-FM-M | [glow_fm_dll_m.ckpt](https://github.com/arm-research/AAIR-GLOW-FM/releases/download/v1.0.0/glow_fm_dll_m.ckpt) | 73.8 MiB |
+| GLOW-FM-XL | [glow_fm_dll.ckpt](https://github.com/arm-research/AAIR-GLOW-FM/releases/download/v1.0.0/glow_fm_dll.ckpt) | 463.8 MiB |
+
+From the repository root, download GLOW-FM-S and check its
+[SHA-256 checksum](https://github.com/arm-research/AAIR-GLOW-FM/releases/download/v1.0.0/SHA256SUMS).
+Set `file` to another filename from the table to switch models.
+
+```bash
+release=https://github.com/arm-research/AAIR-GLOW-FM/releases/download/v1.0.0
+file=glow_fm_dll_s.ckpt
+mkdir -p downloads
+curl -fL "$release/$file" -o "downloads/$file"
+curl -fL "$release/SHA256SUMS" -o downloads/SHA256SUMS
+(cd downloads && grep -F "  $file" SHA256SUMS | shasum -a 256 -c -)
+```
+
+After verification succeeds, enhance the example image. Replace `--input`
+with a directory to enhance all supported images in it.
 
 ```bash
 python inference.py \
-  --checkpoint <PATH_TO_CHECKPOINT> \
-  --input <INPUT_IMAGE_OR_DIRECTORY> \
-  --output <OUTPUT_DIRECTORY> \
+  --checkpoint "downloads/$file" \
+  --input docs/assets/scene16-input.webp \
+  --output inference_outputs \
   --device cuda
 ```
 
 The checkpoint supplies the architecture configuration and model weights.
 Inference uses one function evaluation by default.
+
+#### Optional Hugging Face download
+
+If you host a compatible checkpoint on Hugging Face, you can load it directly:
+
+```bash
+python inference.py \
+  --hf-repo <OWNER/MODEL_REPOSITORY> \
+  --hf-filename glow_fm_dll.ckpt \
+  --hf-revision <FULL_COMMIT_HASH> \
+  --input <INPUT_IMAGE_OR_DIRECTORY> \
+  --output <OUTPUT_DIRECTORY> \
+  --device cuda
+```
+
+Replace the repository, filename, and revision with your model details.
+Use either `--checkpoint` or `--hf-repo` with `--hf-filename`.
+`--hf-revision` accepts a branch, tag, or full commit hash; omitting it uses `main`.
+Downloads use the Hugging Face cache. For cached offline use, set
+`HF_HUB_OFFLINE=1` (the TAESD encoder must also be cached).
+For private repositories, authenticate with `hf auth login` or `HF_TOKEN`.
+Only load trusted checkpoints because the loader uses PyTorch pickle loading.
+It requires `hyper_parameters` with the encoder and network settings and a
+`state_dict` with the `model.` weight prefix.
 
 ### 5. Evaluate
 
@@ -143,6 +192,10 @@ python evaluate.py \
 The output directory contains enhanced images, per-image results in
 `metrics.csv`, and aggregate results in `metrics.json`. Select different PyIQA
 metrics with `--metrics`, for example `--metrics psnr,ssim,lpips-vgg,niqe`.
+
+Evaluation accepts the same `--hf-repo`, `--hf-filename`, and `--hf-revision`
+options in place of `--checkpoint`. Its summary records the resolved local
+checkpoint path, including the cache snapshot path for Hugging Face downloads.
 
 ## License
 

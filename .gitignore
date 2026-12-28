@@ -69,6 +69,7 @@ venv.bak/
 Thumbs.db
 
 # Local project data
+*.ckpt
 .data/
 inference_outputs/
 /wacv/
