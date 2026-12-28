@@ -168,13 +168,12 @@ license details and usage terms.
 If you find this work useful, please consider citing our paper:
 
 ```bibtex
-@misc{lapid2026glowfmefficientgenerativelowlight,
-      title={GLOW-FM: Efficient Generative Low-Light Image Enhancement with One-Step Latent Flow Matching},
-      author={Ariel Lapid and Yuval Haitman and Reuven Peretz and Arnon Netzer and Idit Diamant},
-      year={2026},
-      eprint={2610.31222},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2610.31222},
+@InProceedings{glowFM_2027_WACV,
+    author    = {Lapid, Ariel and Haitman, Yuval and Peretz, Reuven and Netzer, Arnon and Diamant, Idit},
+    title     = {GLOW-FM: Efficient Generative Low-Light Image Enhancement with One-Step Latent Flow Matching},
+    booktitle = {Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+    month     = {January},
+    year      = {2027},
+    pages     = {4370-4380}
 }
 ```
